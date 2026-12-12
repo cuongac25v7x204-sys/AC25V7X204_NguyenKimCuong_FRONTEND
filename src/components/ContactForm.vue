@@ -44,20 +44,66 @@
       <ErrorMessage name="phone" class="error-feedback" />
     </div>
 
+    <!-- Lựa chọn liên hệ yêu thích -->
     <div class="form-group form-check">
       <input
-        name="favorite"
+        id="favorite"
         type="checkbox"
         class="form-check-input"
         v-model="contactLocal.favorite"
+        @change="toggleFavorite"
       />
       <label for="favorite" class="form-check-label">
         <strong>Liên hệ yêu thích</strong>
       </label>
     </div>
 
+    <!-- Các nhóm sở thích chỉ hiện khi chọn yêu thích -->
+    <div v-if="contactLocal.favorite" class="interest-box">
+      <h5>Chọn sở thích:</h5>
+
+      <div
+        v-for="category in categories"
+        :key="category.name"
+        class="interest-group"
+      >
+        <div class="form-check">
+          <input
+            :id="category.name"
+            type="checkbox"
+            class="form-check-input"
+            :value="category.name"
+            v-model="contactLocal.interests"
+            @change="toggleCategory(category)"
+          />
+          <label :for="category.name" class="form-check-label">
+            <strong>{{ category.name }}</strong>
+          </label>
+        </div>
+
+        <!-- Sở thích chi tiết hiện khi chọn nhóm -->
+        <div
+          v-if="contactLocal.interests.includes(category.name)"
+          class="sub-interest"
+        >
+          <div v-for="item in category.items" :key="item" class="form-check">
+            <input
+              :id="item"
+              type="checkbox"
+              class="form-check-input"
+              :value="item"
+              v-model="contactLocal.interests"
+            />
+            <label :for="item" class="form-check-label">
+              {{ item }}
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div class="form-group">
-      <button class="btn btn-primary">Lưu</button>
+      <button type="submit" class="btn btn-primary">Lưu</button>
 
       <button
         v-if="contactLocal._id"
@@ -89,7 +135,10 @@ export default {
   emits: ["submit:contact", "delete:contact"],
 
   props: {
-    contact: { type: Object, required: true },
+    contact: {
+      type: Object,
+      required: true,
+    },
   },
 
   data() {
@@ -109,13 +158,40 @@ export default {
 
       phone: yup
         .string()
-        .matches(/^(09|03|07|08|05)[0-9]{8}$/, "Số điện thoại không hợp lệ."),
+        .matches(/^(03|05|07|08|09)[0-9]{8}$/, "Số điện thoại không hợp lệ."),
     });
 
     return {
-      // Tạo biến cục bộ để liên kết với các input trên form
-      contactLocal: { ...this.contact },
+      contactLocal: {
+        ...this.contact,
+        favorite: this.contact.favorite ?? false,
+        interests: [...(this.contact.interests || [])],
+      },
+
       contactFormSchema,
+
+      categories: [
+        {
+          name: "Thể thao",
+          items: ["Bóng đá", "Bơi lội", "Cầu lông", "Bóng chuyền"],
+        },
+        {
+          name: "Du lịch",
+          items: [
+            "Du lịch trong nước",
+            "Du lịch nước ngoài",
+            "Khám phá thiên nhiên",
+          ],
+        },
+        {
+          name: "Đọc sách",
+          items: ["Sách văn học", "Sách khoa học", "Truyện tranh"],
+        },
+        {
+          name: "Ẩm thực",
+          items: ["Món Việt Nam", "Món nước ngoài", "Nấu ăn"],
+        },
+      ],
     };
   },
 
@@ -126,6 +202,20 @@ export default {
 
     deleteContact() {
       this.$emit("delete:contact", this.contactLocal._id);
+    },
+
+    toggleFavorite() {
+      if (!this.contactLocal.favorite) {
+        this.contactLocal.interests = [];
+      }
+    },
+
+    toggleCategory(category) {
+      if (!this.contactLocal.interests.includes(category.name)) {
+        this.contactLocal.interests = this.contactLocal.interests.filter(
+          (item) => !category.items.includes(item),
+        );
+      }
     },
 
     Cancel() {
@@ -145,4 +235,30 @@ export default {
 
 <style scoped>
 @import "@/assets/form.css";
+
+.interest-box {
+  margin: 15px 0;
+  padding: 15px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  background: #f8f9fa;
+}
+
+.interest-box h5 {
+  margin-bottom: 12px;
+}
+
+.interest-group {
+  margin-bottom: 10px;
+}
+
+.sub-interest {
+  margin: 8px 0 8px 28px;
+  padding-left: 12px;
+  border-left: 3px solid #b8d7f5;
+}
+
+.sub-interest .form-check {
+  margin-bottom: 6px;
+}
 </style>
